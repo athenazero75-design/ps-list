@@ -80,6 +80,34 @@ const extractExecutablePath = commandLine => {
 	return '';
 };
 
+// Extract arguments from command line by removing the executable path
+const extractArguments = (commandLine, executablePath) => {
+	if (!commandLine) {
+		return '';
+	}
+
+	if (!executablePath) {
+		// No path resolved - try to strip first token (best effort)
+		const firstSpace = commandLine.indexOf(' ');
+		return firstSpace === -1 ? '' : commandLine.slice(firstSpace + 1);
+	}
+
+	// Remove executable path from start of command line
+	// Handle both quoted and unquoted paths
+	if (commandLine.startsWith('"')) {
+		const quotedPathEnd = commandLine.indexOf('"', 1);
+		if (quotedPathEnd !== -1) {
+			return commandLine.slice(quotedPathEnd + 2); // +2 for closing quote and space
+		}
+	}
+
+	if (commandLine.startsWith(executablePath)) {
+		return commandLine.slice(executablePath.length).trimStart();
+	}
+
+	return commandLine;
+};
+
 // Resolve executable path - simple approach
 const resolveExecutablePath = (operatingSystemPlatform, processId, commandLine) => {
 	// On Linux, try /proc/{pid}/exe first for accurate path
@@ -139,6 +167,7 @@ const parseProcessFields = ({processId, parentProcessId, userId, cpuUsage, memor
 		memory: parsedMemoryUsagePercentage,
 		name: derivedProcessName,
 		path: resolvedExecutablePath,
+		args: extractArguments(command, resolvedExecutablePath),
 		startTime: makeStartTime(startTimeString),
 		cmd: command || '',
 	};
